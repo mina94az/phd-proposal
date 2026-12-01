@@ -1,146 +1,132 @@
 \chapter{Predicting Numerical Variability from Standard Functional Connectivity}
 \label{chap:future-work}
-\noindent\textbf{Abstract.}\enspace
-Numerical perturbations in fMRI preprocessing can affect functional connectivity (FC) graph measures and contribute to false-positive or false-negative findings near decision thresholds. Assessing numerical variability (NV) through Monte Carlo Arithmetic (MCA) requires repeated processing and specialized instrumentation, limiting routine use.
-
-This phase asks whether NV can be predicted for individual graph measures from one IEEE FC matrix, how much numerical sensitivity the measures share, and when a single participant-level score is sufficient. The pilot used MCA-derived targets for 146 participants with Parkinson's disease to compare BrainNetCNN (M0) on full signed FC with compact Ridge using nine IEEE-derived features. Ridge achieved higher held-out $R^2$ for 17 of 18 endpoints and higher Spearman correlation for 16.
 
 \section{Introduction and research questions}
 
-Phase~I demonstrated that NV in fMRI graph measures is measurable and can influence statistical conclusions. The cost of repeated MCA runs motivates the following research questions for Phase~II.
+Project~I (Chapter~\ref{chap:phase-one}) showed that numerical variability in graph measures of functional connectivity (FC) is measurable and can influence statistical conclusions near a significance threshold. This matters for any study that relies on such measures, because it suggests that numerical variability should be assessed in each study rather than assumed to be negligible. The Numerical--Population Variability Ratio (NPVR) gives a cohort-level summary: it indicates how much numerical variability may matter on average, but it says nothing about which participants are most affected.
 
+Currently, the only way to measure numerical variability for individual participants is to run the pipeline repeatedly under Monte Carlo Arithmetic (MCA), or to rely on specialized instrumentation. In Project~I, ten MCA realizations required about 12.9 times the computation of one standard execution. The realizations are independent and can run in parallel, which shortens the waiting time, but the total computation remains. Neither approach is practical for routine use. In Project~II we therefore explore a third option: predicting numerical variability from a single standard execution (using IEEE floating-point arithmetic), so that it can be assessed quickly. The goal of this project is to build a practical tool for estimating numerical variability without repeated MCA runs.
+
+Small numerical perturbations can change whether a connection close to the correlation threshold is retained in the binary graph. The effect of adding or removing that connection depends on its location in the network and on the graph measure. Consider two fully connected groups of five nodes joined by two edges with distinct endpoints. At a threshold of 0.20, a correlation drop from 0.2001 to 0.1999 removes one between-group edge, so all shortest paths between the groups use the remaining edge. At its endpoints, normalized betweenness centrality rises from 0.22 to 0.56, while eigenvector centrality changes from 0.35 to 0.37. We therefore hypothesize that threshold proximity and the structural consequences of potential edge changes, both computable from the standard FC matrix, carry information about MCA-derived numerical variability.
+
+
+Project~II addresses the following research questions.
 \begin{description}
-  \item[RQ1a: Metric-specific prediction.] How accurately can the NV of each graph measure be predicted from a single IEEE FC matrix, and where does prediction fail?
-  \item[RQ1b: Shared sensitivity.] To what extent do graph measures share a common pattern of numerical sensitivity, and how well can a single predicted participant-level score identify participants with high NV across measures?
-  \item[\textcolor{red}{RQ2: Generalization.}] \textcolor{red}{Does a model trained on participants with PD generalize across populations and cohorts?}
-  \item[\textcolor{red}{RQ3: Downstream use.}] \textcolor{red}{Can predicted NV recover cohort-level NPVR and significance-flip risk without MCA?}
+  \item[RQ1a: Metric-specific prediction.] How accurately can numerical variability be predicted for each graph measure from a single standard FC matrix?
+  \item[RQ1b: Shared variability.] How much variability do graph measures share, and when can a single score identify participants with high numerical variability?
+  \item[RQ2: Generalization.] How well do predictions transfer across participant groups and cohorts?
+  \item[RQ3: Downstream use.] Can predicted numerical variability support estimates of cohort-level NPVR and significance-flip risk without repeated MCA?
 \end{description}
 
-Small numerical perturbations can change whether a connection close to the graph threshold is included in the binary graph. The effect of adding or removing an edge depends on its location in the network and on the graph measure. We therefore hypothesize that threshold proximity and the structural consequences of potential edge changes in the standard IEEE connectome can help predict MCA-derived NV.
-
-Our pilot compares \textbf{M0}, a BrainNetCNN trained on the full, unthresholded signed FC matrix, and \textbf{M1}, a compact Ridge model using nine IEEE-derived features that summarize threshold proximity, density, and single-edge toggle responses. The proposed work will evaluate alternative features and architectures, failure modes across graph densities, and cross-cohort generalization.
+In the pilot, we trained a BrainNetCNN on standard FC matrices from 146 participants with Parkinson's disease, using numerical variability estimated from MCA runs as the prediction target. Prediction accuracy varied across graph measures and thresholds. The following sections describe the pilot and outline how we will test alternative models and validate their predictions.
 
 
-\section{Data and methodology}
+\section{Data and evaluation}
+\label{sec:p2-data}
 
 \subsection{Data, quality control, and prediction targets}
 
-The pilot used the Parkinson's disease group from PPMI, with the RL acquisition and six-motion-parameter regression described in Chapter~\ref{chap:phase-one}. Minimal quality control excluded clear acquisition or processing failures, including scans with 92 or 13 of the expected 240 volumes, failed registration, and gross image defects such as large signal voids or spatial discontinuities. Volumes flagged as non-steady-state were removed before FC estimation. Of the 146 participants with a valid IEEE connectome, 140 retained ten MCA runs, five retained nine, and one retained eight.
+The pilot used session 1 data from 146 PPMI participants with Parkinson's disease, with the RL acquisition and six-motion-parameter regression described in Chapter~\ref{chap:phase-one}. Each participant had a signed $100\times100$ FC matrix from a standard IEEE run. Quality control excluded scans with clear failures, including severely incomplete series (92 or 13 of the expected 240 volumes), failed registration, and large signal voids or spatial discontinuities. Non-steady-state volumes were removed before FC estimation. Among retained participants, 140 had ten MCA runs, five had nine, and one had eight.
 
-We report the six binary graph measures from Phase~I at three thresholds ($\tau=0.05$, $0.20$, and $0.50$). For local measures, the target was the mean of the 100 regional standard deviations across MCA runs. This participant-level summary makes the pilot easier to evaluate. Regional prediction is an extension motivated by the spatial heterogeneity in Phase~I. For global measures, the target was the standard deviation across runs. At $\tau=0.50$, disconnected MCA graphs limited the evaluation of average shortest path length and small-worldness to 116 participants.
+We evaluated the six binary graph measures from Project~I at absolute-correlation thresholds $\tau=0.05$, $0.20$, and $0.50$. For a global measure, the prediction target was its standard deviation across retained MCA runs. For a local measure, we computed this standard deviation separately at each region and averaged the 100 values to obtain a single target per participant. At $\tau=0.50$, disconnected MCA graphs limited the evaluation of average shortest path length and small-worldness to 116 participants.
 
-\subsection{Initial prediction models}
+\subsection{Cross-validation scheme}
+\label{sec:p2-cv}
 
-\paragraph{M0: Full-connectome baseline.}
-M0 tests whether a model can learn numerical variability directly from the unthresholded, signed $100 \times 100$ IEEE FC matrix. Its BrainNetCNN encoder~\cite{Kawahara2017BrainNetCNN} uses edge-to-edge and edge-to-node layers followed by a dense layer and measure-specific outputs. The encoder jointly learns nine outputs, six of which are reported here for comparison with Phase~I. Each outer-fold prediction averages two refits of the selected configuration.
+At each threshold, participants were divided into ten subject-level folds, stratified using a summary of their numerical variability ranks to obtain balanced splits. For each fold, nine folds were used for training and one was held out for testing. A validation split within the training data was used to select the CNN configuration. The selected model was then retrained on the full training set and evaluated on the held-out participants.
 
-\paragraph{Auxiliary features.}
-The nine features summarize threshold proximity, graph density, and the structural consequences of potential edge changes. For a given participant, an edge with IEEE correlation $C_e$ has threshold distance $d_e=\left|\,|C_e|-\tau\,\right|$. Among the $M=4{,}950$ possible undirected edges, we toggle each of the up to 200 closest edges within $d_e\leq 0.02$ in the IEEE graph. A toggle adds an absent edge or removes a present one. For a local measure, let $\delta_{e,i}$ be the resulting change at region $i$. The mean absolute and root-mean-square changes over the $N=100$ regions are
-\begin{equation}
-    a_e = \frac{1}{N}\sum_{i=1}^{N}|\delta_{e,i}|,
-    \qquad
-    r_e = \sqrt{\frac{1}{N}\sum_{i=1}^{N}\delta_{e,i}^{\,2}}.
-\end{equation}
+This procedure was repeated using three random seeds, with identical participant splits. For each seed, predictions from two independently trained CNNs were averaged. Performance was evaluated using $R^2$ and Spearman's rank correlation ($\rho$), calculated from the pooled held-out predictions across the ten folds.
+\section{Pilot model}
+\label{sec:p2-models}
 
-For a global measure, $a_e=r_e=|\delta_e|$, where $\delta_e$ is the scalar change. In Table~\ref{tab:compact-ridge-features}, $\mathcal F$ is the set of toggles with finite responses and $K_{\mathrm{valid}}=|\mathcal F|$. The indicator $\mathbb I$ equals one when its condition holds, and $Q_p$ is the $p$-quantile across all possible edges.
+M0 is a BrainNetCNN trained on the full, unthresholded signed IEEE FC matrix. Edge-to-edge and edge-to-node layers combine information from connections that share a region~\cite{Kawahara2017BrainNetCNN}. A dense layer maps the resulting representation to measure-specific predictions. The model learns nine outputs jointly, of which six are reported here for comparison with Project~I.
 
-\paragraph{M1: Compact Ridge regression.}
-M1 tests whether these summaries suffice to predict NV. An $\ell_2$-regularized linear model was fitted separately for each measure and threshold, with imputation, missingness indicators, and feature standardization fitted on training data. Target scaling was inverted to report predictions on the original NV scale.
+The mean baseline predicts each held-out participant's NV using the mean observed NV among participants in the corresponding training folds, calculated separately for each graph measure and threshold.
+
+\section{Preliminary results}
+\label{sec:p2-results}
+
+The three absolute thresholds retained an average of 96.9\%, 84.9\%, and 41.3\% of possible edges, corresponding to sparsities of 3.1\%, 15.1\%, and 58.7\%. M0 achieved higher held-out $R^2$ than the mean baseline for all 18 combinations (Table~\ref{tab:m0-results}). At $\tau=0.05$, M0's $R^2$ ranged from 0.42 to 0.72. Its weakest result was for degree centrality at $\tau=0.50$ ($R^2=0.014$, $\rho=0.401$). For average shortest path length at $\tau=0.20$, M0 retained some ability to rank participants despite modest $R^2$ ($\rho=0.701$, $R^2=0.222$).
 
 \begin{table}[htbp]
     \centering
-    \scriptsize
-    \setlength{\tabcolsep}{3pt}
-    \renewcommand{\arraystretch}{1.05}
-    \begin{tabular}{@{}p{0.25\textwidth} p{0.35\textwidth} p{0.34\textwidth}@{}}
-        \toprule
-        \textbf{Feature} & \textbf{Definition} & \textbf{Interpretation} \\
-        \midrule
-        Close-edge fraction & $M^{-1}\sum_e\mathbb{I}(d_e\leq0.005)$ & Fraction of all edges very close to the threshold. \\
-        Candidate-window fraction & $M^{-1}\sum_e\mathbb{I}(d_e\leq0.02)$ & Fraction of edges in the influence candidate window. \\
-        Lower-tail margin & $Q_{0.05}(\{d_e\})$ & Fifth percentile of the threshold-distance distribution. \\
-        Median margin & $Q_{0.50}(\{d_e\})$ & Typical distance of an edge from the threshold. \\
-        Graph density & $M^{-1}\sum_e\mathbb{I}(|C_e|\geq\tau)$ & Fraction of possible edges retained in the IEEE graph. \\
-        Mean absolute influence & $K_{\mathrm{valid}}^{-1}\sum_{e\in\mathcal{F}}a_e$ & Typical graph-measure response to a finite edge toggle. \\
-        Maximum RMS influence & $\max_{e\in\mathcal{F}}r_e$ & Largest RMS response among finite edge toggles. \\
-        Weighted absolute influence & $\sum_{e\in\mathcal{F}}e^{-d_e/0.005}a_e$ & Absolute influence emphasizing edges nearest the threshold. \\
-        Weighted squared RMS influence & $\sum_{e\in\mathcal{F}}e^{-d_e/0.01}r_e^2$ & Large RMS responses weighted by threshold proximity. \\
-        \bottomrule
-    \end{tabular}
-    \caption{Nine IEEE-derived predictors used by M1.}
-    \label{tab:compact-ridge-features}
-\end{table}
-
-
-\subsection{Subject-level evaluation}
-
-M0 and M1 used the same participants, targets, and ten subject-level outer folds at each threshold. The saved folds balanced composite NV ranks and kept each participant's repetitions together. Training-only inner validation selected the CNN configuration or Ridge penalty. Pooled held-out predictions were evaluated using $R^2$ and Spearman's $\rho$.
-
-\section{Preliminary results}
-
-At absolute thresholds of 0.05, 0.20, and 0.50, the 146 IEEE graphs retained an average of 96.9\%, 84.9\%, and 41.3\% of possible edges, respectively. The corresponding mean sparsities were 3.1\%, 15.1\%, and 58.7\%. At $\tau=0.50$, disconnected MCA graphs limited the evaluation of average shortest path length and small-worldness to 116 participants.
-
-Ridge achieved higher held-out $R^2$ than M0 for 17 of 18 measure--threshold combinations and higher Spearman rank correlation ($\rho$) for 16 (Table~\ref{tab:m0-ridge-results}). At $\tau=0.05$, Ridge scored higher on both metrics for all six graph measures. At $\tau=0.20$, M0 scored higher on both only for average shortest path length. At $\tau=0.50$, Ridge had higher $R^2$ for all six measures, while M0 had slightly higher $\rho$ for small-worldness.
-
-Future work will evaluate alternative features and models to improve prediction across measures and thresholds.
-
-\begin{table}[!t]
-    \centering
     \footnotesize
-    \setlength{\tabcolsep}{3.2pt}
-    \renewcommand{\arraystretch}{1.02}
-    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c r cc cc@{}}
+    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l c cc c@{}}
         \toprule
-        & & & \multicolumn{2}{c}{\textbf{M0}} & \multicolumn{2}{c}{\textbf{Compact Ridge}} \\
-        \cmidrule(lr){4-5}\cmidrule(lr){6-7}
-        \textbf{Graph measure} & $\boldsymbol{\tau}$ & $\boldsymbol{n}$ & $\boldsymbol{R^2}$ & $\boldsymbol{\rho}$ & $\boldsymbol{R^2}$ & $\boldsymbol{\rho}$ \\
+        & & \multicolumn{2}{c}{\textbf{M0 (BrainNetCNN)}} & \textbf{Mean baseline} \\
+        \cmidrule(lr){3-4}\cmidrule(lr){5-5}
+        \textbf{Graph measure} & $\tau$ & $R^2$ & $\rho$ & $R^2$ \\
         \midrule
-        Degree centrality & 0.05 & 146 & $0.698\pm0.018$ & $0.874\pm0.012$ & 0.818 & 0.929 \\
-                          & 0.20 & 146 & $0.394\pm0.028$ & $0.796\pm0.011$ & 0.475 & 0.824 \\
-                          & 0.50 & 146 & $0.014\pm0.001$ & $0.401\pm0.032$ & 0.101 & 0.500 \\
-        \addlinespace
-        Betweenness centrality & 0.05 & 146 & $0.646\pm0.015$ & $0.856\pm0.014$ & 0.802 & 0.907 \\
-                               & 0.20 & 146 & $0.640\pm0.034$ & $0.874\pm0.015$ & 0.786 & 0.919 \\
-                               & 0.50 & 146 & $0.376\pm0.079$ & $0.839\pm0.032$ & 0.659 & 0.887 \\
-        \addlinespace
-        Clustering coefficient & 0.05 & 146 & $0.585\pm0.020$ & $0.835\pm0.016$ & 0.687 & 0.884 \\
-                               & 0.20 & 146 & $0.615\pm0.029$ & $0.852\pm0.023$ & 0.715 & 0.882 \\
-                               & 0.50 & 146 & $0.369\pm0.038$ & $0.789\pm0.021$ & 0.577 & 0.846 \\
-        \addlinespace
-        Eigenvector centrality & 0.05 & 146 & $0.718\pm0.016$ & $0.875\pm0.012$ & 0.836 & 0.925 \\
-                               & 0.20 & 146 & $0.578\pm0.031$ & $0.863\pm0.017$ & 0.645 & 0.887 \\
-                               & 0.50 & 146 & $0.134\pm0.020$ & $0.650\pm0.044$ & 0.533 & 0.774 \\
-        \addlinespace
-        Average shortest path & 0.05 & 146 & $0.474\pm0.023$ & $0.802\pm0.012$ & 0.573 & 0.852 \\
-                              & 0.20 & 146 & $0.222\pm0.040$ & $0.701\pm0.027$ & 0.186 & 0.686 \\
-                              & 0.50 & 116 & $0.158\pm0.027$ & $0.548\pm0.030$ & 0.383 & 0.608 \\
-        \addlinespace
-        Small-worldness & 0.05 & 146 & $0.415\pm0.027$ & $0.766\pm0.016$ & 0.598 & 0.855 \\
-                        & 0.20 & 146 & $0.385\pm0.038$ & $0.784\pm0.020$ & 0.453 & 0.829 \\
-                        & 0.50 & 116 & $0.270\pm0.023$ & $0.734\pm0.015$ & 0.472 & 0.727 \\
+        Degree centrality & 0.05 & $0.698\pm0.018$ & $0.874\pm0.012$ & $-0.002$ \\
+         & 0.20 & $0.394\pm0.028$ & $0.796\pm0.011$ & $-0.004$ \\
+         & 0.50 & $0.014\pm0.001$ & $0.401\pm0.032$ & $-0.014$ \\
+        \addlinespace[1pt]
+        Betweenness centrality & 0.05 & $0.646\pm0.015$ & $0.856\pm0.014$ & $-0.002$ \\
+         & 0.20 & $0.640\pm0.034$ & $0.874\pm0.015$ & $-0.007$ \\
+         & 0.50 & $0.376\pm0.079$ & $0.839\pm0.032$ & $-0.015$ \\
+        \addlinespace[1pt]
+        Clustering coefficient & 0.05 & $0.585\pm0.020$ & $0.835\pm0.016$ & $-0.002$ \\
+         & 0.20 & $0.615\pm0.029$ & $0.852\pm0.023$ & $-0.005$ \\
+         & 0.50 & $0.369\pm0.038$ & $0.789\pm0.021$ & $-0.008$ \\
+        \addlinespace[1pt]
+        Eigenvector centrality & 0.05 & $0.718\pm0.016$ & $0.875\pm0.012$ & $-0.002$ \\
+         & 0.20 & $0.578\pm0.031$ & $0.863\pm0.017$ & $-0.004$ \\
+         & 0.50 & $0.134\pm0.020$ & $0.650\pm0.044$ & $-0.014$ \\
+        \addlinespace[1pt]
+        Average shortest path length & 0.05 & $0.474\pm0.023$ & $0.802\pm0.012$ & $-0.003$ \\
+         & 0.20 & $0.222\pm0.040$ & $0.701\pm0.027$ & $-0.005$ \\
+         & 0.50 & $0.158\pm0.027$ & $0.548\pm0.030$ & $-0.007$ \\
+        \addlinespace[1pt]
+        Small-worldness & 0.05 & $0.415\pm0.027$ & $0.766\pm0.016$ & $-0.003$ \\
+         & 0.20 & $0.385\pm0.038$ & $0.784\pm0.020$ & $-0.007$ \\
+         & 0.50 & $0.270\pm0.023$ & $0.734\pm0.015$ & $-0.019$ \\
         \bottomrule
     \end{tabular*}
-    \caption{Held-out prediction by graph measure and threshold. For M0, the mean and standard deviation summarize three initialization settings.}
-    \label{tab:m0-ridge-results}
+    \caption{Pooled held-out scores by graph measure and threshold. M0 scores are mean $\pm$ standard deviation across three training seeds. Each estimate uses 146 participants, except the two global measures at $\tau=0.50$, which use 116.}
+    \label{tab:m0-results}
 \end{table}
 
+Pair plots of observed MCA-derived numerical variability showed stronger associations among measures at lower thresholds. Median pairwise $R^2$ across the six reported measures was 0.80, 0.77, and 0.57 at $\tau=0.05$, $0.20$, and $0.50$, respectively. At $\tau=0.50$, degree centrality variability had weak associations with the other measures (pairwise $R^2\leq0.16$).
 
-\section{Discussion and proposed work}
+\section{Conclusion and future work}
+\label{sec:p2-next}
 
-\paragraph{Pilot findings.}
-In the pilot, nine IEEE-derived features predicted NV well for most endpoints (Ridge $R^2$ up to 0.84, Spearman $\rho$ up to 0.93), and a compact linear model outperformed a BrainNetCNN trained on the full connectome in 17 of 18 comparisons. This is consistent with the hypothesis that threshold proximity and edge-toggle influence carry much of the predictable signal. With only 146 participants, however, the comparison also favours low-capacity models. We will therefore extend the feature ablation to identify which of the nine features carry the signal, and evaluate richer models,that combines the learned IEEE-FC representation from the BrainNetCNN encoder with the nine auxiliary features.
+Our preliminary results suggest that numerical variability (NV)
+can be predicted from a single IEEE functional connectivity
+(FC) matrix, although performance varies across graph measures
+and thresholds. The current BrainNetCNN model (M0) provides an
+initial baseline, leaving several directions for further
+investigation.
 
-\paragraph{Failure modes.}
-Prediction was weakest for degree centrality at $\tau=0.50$ (Ridge $R^2=0.101$) and average shortest path length at $\tau=0.20$ ($R^2=0.186$), although rank correlations remained positive ($\rho=0.500$ and $0.686$). Preserved ranking with poor calibration limits use for RQ3, because NPVR depends on the magnitude of NV and not only on its ordering. We consider three candidate explanations: (i) few edges lie near the threshold in these graphs, leaving little signal for proximity features; (ii) the target is skewed or has low variance; and (iii) path-length changes depend on global, nonlinear effects that single-edge toggles do not capture. For average shortest path length at $\tau=0.20$ the BrainNetCNN scored slightly higher $R^2$ than Ridge (0.222 vs.\ 0.186), which motivates a hybrid model that combines a learned IEEE-FC representation with the nine auxiliary features.
+\paragraph{Improving prediction.}
+We plan to explore alternative features and model architectures
+to improve prediction accuracy and robustness. This includes
+investigating which properties of the FC matrix contribute most
+to numerical variability and understanding why prediction
+performance differs across graph measures and thresholds.
 
-\paragraph{Metric-specific versus participant-level prediction.}
-Metric-specific predictions retain each measure's NV in its original units and show which measures are variable. A participant-level score (the mean or maximum of standardized NV across measures) simplifies screening but can hide which measure drives it. In preliminary pair plots of observed MCA-derived NV, median pairwise $R^2$ across the six reported measures was 0.80, 0.77, and 0.57 at $\tau=0.05$, $0.20$, and $0.50$, respectively. At $\tau=0.50$, degree centrality NV had weak associations with the other measures (pairwise $R^2\leq 0.16$). We will define high-NV participants [e.g., top quartile], compare screening performance across thresholds, and identify cases where a summary score misses measure-specific variability.
+\paragraph{Numerical sensitivity indicators.}
+While predicting NV for individual graph measures preserves
+measure-specific information, a single participant-level
+indicator could offer a more interpretable summary of numerical
+sensitivity. We will investigate both approaches and evaluate
+their usefulness for identifying participants with elevated
+NV (RQ1b).
 
-\paragraph{Validation.}
-We will develop and select models using the 146 PPMI participants with Parkinson's disease, then fix them and evaluate transfer in the 38 PPMI healthy controls using their existing MCA outputs as targets. This tests population transfer under the same scanner protocol and pipeline. For external validation we will use resting-state fMRI from the NKI-Rockland Sample~\cite{Nooner2012NKI}, which differs in cohort and acquisition, and generate compatible IEEE and MCA outputs.
+\paragraph{Generalization (RQ2).}
+We will assess whether models generalize across participant
+subgroups, including Parkinson's disease and healthy controls,
+age groups, and sex. 
+\paragraph{Downstream applications (RQ3).}
+We will investigate whether predicted NV can support numerical
+reliability assessments, including estimates of NPVR and
+uncertainty in statistical significance, without repeated MCA.
+These estimates will be evaluated against MCA-based results
+to determine whether conclusions about numerical robustness
+are preserved.
 
-\paragraph{Downstream use.}
-Finally, we will test whether predicted NV supports estimates of NPVR, $p$-value uncertainty ($\sigma_p$), and significance-flip probability ($P_{\mathrm{flip}}$) without repeated MCA. Because NPVR is defined from per-participant variance, this will require predicting per-participant variance (or log-SD) and not only the mean of regional SDs; $\sigma_{\mathrm{pop}}$ can be computed directly from the IEEE outputs. We will evaluate agreement with MCA-based NPVR on bootstrapped cohorts of different sizes and assess whether the fragile versus robust classification of results is preserved. Any predictor will need re-validation for pipelines other than the one studied here.
-
-\paragraph{Limitations.}
-The pilot uses one cohort, one pipeline, and one atlas; 146 participants; and a participant-level target averaged over regions. Regional prediction, other denoising strategies, and proportional thresholding are natural extensions but are outside the pilot.
+Overall, this work represents an initial step toward predicting
+numerical variability from standard FC data. Future work will
+focus on improving prediction, interpretability, and
+generalizability, while exploring its practical use in
+assessing the reliability of neuroimaging analyses.

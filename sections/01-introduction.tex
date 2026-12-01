@@ -1,6 +1,8 @@
 \chapter{Introduction}
 \label{chap:introduction}
 
+This thesis proposal studies numerical variability arising from finite-precision computation in functional MRI (fMRI) graph measures. It uses Parkinson’s disease as a case study to assess how this variability affects study findings. Our lab has previously investigated numerical variability in structural MRI studies of Parkinson’s disease. This proposal extends that work to functional MRI.
+
 \section{Parkinson's disease as a network disorder}
 
 Parkinson's disease (PD) is a progressive neurodegenerative disorder with motor and non-motor manifestations. Although degeneration of dopaminergic neurons in the substantia nigra is a defining pathological feature, the diversity of symptoms cannot be explained by a single brain region. PD affects interactions among distributed cortical, subcortical, motor, cognitive, and limbic systems and is therefore increasingly understood as a network disorder~\cite{Li-Chuan2019Graphtheory,Akbari2023Graphtheory}. The absence of a well-established non-invasive biomarker for early diagnosis or progression monitoring continues to limit the development and evaluation of disease-modifying interventions~\cite{PPMI2011}.
@@ -23,6 +25,6 @@ A less visible challenge is \emph{numerical variability}, which arises from fini
 
 Although numerical variability has been investigated in several structural neuroimaging workflows, fMRI pipelines and their derived graph measures remain comparatively underexplored. Without systematic stability assessment, it is unclear how much computational perturbations contribute to observed graph-measure variation or affect downstream statistical conclusions.
 
-This thesis addresses this gap by asking how numerical variability in fMRIPrep-derived functional-connectivity graph measures compares with between-participant variability, how it propagates to statistical inference, and whether numerical sensitivity can be estimated from a standard functional connectome. Phase~I quantified numerical variability across graph measures, brain regions, network thresholds, populations, and confound-regression strategies, demonstrating that it is measurable and may affect conclusions near a significance threshold. The next phase investigates metric-specific prediction and the complementary possibility of a participant-level indicator of numerical sensitivity.
+This thesis proposal asks how numerical variability compares with between-participant variability, how it affects statistical inference, and whether it can be estimated from a standard functional connectome. Project~I quantified numerical variability across graph measures, regions, thresholds, and confound-regression strategies. Chapter~\ref{chap:phase-one} presents the study accepted for publication in \textit{PLOS ONE}. Project~II investigates metric-specific predictions and a participant-level sensitivity score, with the aim of assessing numerical variability without repeated Monte Carlo Arithmetic (MCA) runs.
 
-Chapter~\ref{chap:background} introduces numerical variability, Chapter~\ref{chap:phase-one} presents the completed Phase~I study, and Chapter~\ref{chap:future-work} describes the preliminary prediction analysis and proposed future work.
+Chapter~\ref{chap:background} reviews numerical variability in neuroimaging. Chapter~\ref{chap:future-work} presents the Project~II pilot and proposed work.

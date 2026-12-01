@@ -17,6 +17,7 @@
 \usepackage{csquotes}
 \usepackage{hyperref}
 \usepackage[nameinlink,noabbrev]{cleveref}
+\usepackage{tcolorbox}
 
 \usepackage[
   backend=biber,
@@ -41,19 +42,42 @@
 \setcounter{tocdepth}{1}
 \onehalfspacing
 \setlength{\emergencystretch}{3em}
-\setlength{\parskip}{0.35em}
+\setlength{\parskip}{0.25em}
 \setlength{\parindent}{1.5em}
 
-% Put the number and title in the same heading for numbered chapters.
+\newlength{\proposalChapterTopSpace}
+\newlength{\proposalChapterBottomSpace}
+\setlength{\proposalChapterTopSpace}{24pt}
+\setlength{\proposalChapterBottomSpace}{22pt}
+
+% Use compact headings while retaining the body text line spacing.
 \makeatletter
+\let\proposalOriginalSection\section
+\let\proposalOriginalSubsection\subsection
 \renewcommand{\@makechapterhead}[1]{%
-  \vspace*{50\p@}%
+  \vspace*{\proposalChapterTopSpace}%
   {\parindent\z@ \raggedright \normalfont
     \interlinepenalty\@M
     \Huge\bfseries
     \@hangfrom{\ifnum\c@secnumdepth>\m@ne \thechapter\enspace\fi}#1\par\nobreak
-    \vskip 40\p@
+    \vskip\proposalChapterBottomSpace
   }%
+}
+\renewcommand{\@makeschapterhead}[1]{%
+  \vspace*{18\p@}%
+  {\parindent\z@ \raggedright \normalfont
+    \interlinepenalty\@M
+    \Huge\bfseries #1\par\nobreak
+    \vskip 18\p@
+  }%
+}
+\renewcommand{\section}{%
+  \@startsection{section}{1}{\z@}{-2.7ex\@plus-0.7ex\@minus-0.2ex}%
+    {1.3ex\@plus0.2ex}{\normalfont\Large\bfseries}%
+}
+\renewcommand{\subsection}{%
+  \@startsection{subsection}{2}{\z@}{-2.25ex\@plus-0.5ex\@minus-0.2ex}%
+    {0.9ex\@plus0.2ex}{\normalfont\large\bfseries}%
 }
 \makeatother
 
@@ -86,14 +110,30 @@
 \hypersetup{pageanchor=true}
 \pagenumbering{roman}
 \input{sections/00-summary}
+\begingroup
+\singlespacing
+\setlength{\parskip}{0pt}
 \tableofcontents
 \listoffigures
 \clearpage
+\endgroup
 
 \pagenumbering{arabic}
 \input{sections/01-introduction}
 \input{sections/02-NVBackground}
+
+% Preserve the manuscript chapter's original heading and paragraph spacing.
+\clearpage
+\begingroup
+\let\section\proposalOriginalSection
+\let\subsection\proposalOriginalSubsection
+\setlength{\proposalChapterTopSpace}{50pt}
+\setlength{\proposalChapterBottomSpace}{40pt}
+\setlength{\parskip}{0.35em}
 \input{sections/03-Numerical variability of functional MRI graph measures}
+\clearpage
+\endgroup
+
 \input{sections/04-future-work}
 \input{sections/05-conclusion}
 

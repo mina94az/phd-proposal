@@ -1,5 +1,11 @@
-\chapter{Numerical variability of functional MRI graph measures}
+\chapter{Project I: Numerical Variability of fMRI Graph Measures}
 \label{chap:phase-one}
+
+\begin{tcolorbox}[colback=gray!8, colframe=gray!60, boxrule=0.6pt, arc=2pt,
+                  title={Publication}, fonttitle=\bfseries]
+This chapter reproduces the following article, accepted for publication in \textit{PLOS ONE}:\\[4pt]
+Alizadeh, M., Chatelain, Y., Kiar, G., and Glatard, T. Numerical variability of functional MRI graph measures. \textit{PLOS ONE}. Accepted, in press.
+\end{tcolorbox}
 
 \section{Abstract}
 Network neuroscience provides a powerful framework for studying the mechanisms underlying brain-related diseases. As analyses become increasingly computational, ensuring their numerical reliability has become a critical challenge. Small perturbations introduced during processing can propagate through complex pipelines, leading to variability in outcomes and raising concerns about the reproducibility of reported findings. Addressing this issue requires systematic evaluation of pipeline stability to ensure results remain within acceptable numerical limits. While the numerical variability of structural imaging workflows has been investigated, with findings ranging from negligible to substantial, functional MRI (fMRI) pipelines and their derived graph measures remain underexplored. Without rigorous stability assessment, conclusions drawn from these measures may remain uncertain. We systematically evaluated the numerical variability of graph measures of functional connectivity derived from the widely used fMRIPrep pipeline and compared it to population variability. The resulting Numerical-Population Variability Ratio (\npvratio{}) values typically ranged from 0.02 to 0.19 for most graph metrics, indicating a measurable influence of numerical variability on network-derived outcomes. \npvratio{} values varied across brain regions, thresholding choices, and confound regression strategies. For results close to the significance threshold, propagation of the observed \npvratio{} values indicated an average 17.7\% probability that numerical variability would change a result from significant to non-significant, or vice versa.\ These findings highlight numerical variability as an important factor in functional network studies, particularly when examining subtle effects or working with small sample sizes.
@@ -127,15 +133,11 @@ To illustrate how numerical noise can influence statistical inference and experi
 
 \begin{figure}[!h]
 \centering
-\includegraphics[width=0.95\textwidth,height=0.62\textheight,keepaspectratio]{figures/fig1.pdf}
+\includegraphics[width=0.90\linewidth]{figures/fig1.pdf}
 \caption{\textbf{Impact of numerical variability on inference.}
-\textbf{(A--B)} Simulated distributions of measurement values from two populations (10 subjects each) under low (A) and high (B) within-individual numerical variability.
-\textbf{(C)} Numerical-to-population variability ratio (NPVR; $\nu_{\text{npv}}$) computed for the two populations.
-\textbf{(D)} Propagated numerical standard deviation of Cohen's \(d\),
-\(\sigma_d=2\npvr/\sqrt{n}\), as a function of sample size and \npvratio{}.
-Darker shading indicates greater numerical uncertainty in Cohen's \(d\), and
-lighter shading indicates lower uncertainty. Vertical dashed lines indicate
-selected example sample sizes.}
+\textbf{(A--B)} Simulated measurements for two populations under low (A) and high (B) within-participant variability.
+\textbf{(C)} NPVR for the two scenarios.
+\textbf{(D)} Numerical uncertainty in Cohen's \(d\) by sample size and NPVR. Darker shading indicates greater uncertainty.}
 \label{fig1}
 \end{figure}
 
@@ -165,25 +167,17 @@ the pooled PD+HC sample.
 % Place figure captions after the first paragraph in which they are cited.
 \begin{figure}[!h]
 \centering
-\includegraphics[width=0.95\textwidth,height=0.62\textheight,keepaspectratio]{figures/Figure2.pdf}
-\caption{\textbf{Numerical-to-population variability ratio for local graph metrics.}
-Numerical variability (NV; $\sigma_{\text{num}}$), population variability
-(PV; $\sigma_{\text{pop}}$), and the mean numerical-to-population variability
-ratio (NPVR; $\bar{\npvr}$) across network thresholds. NPVR is shown for the
-pooled Parkinson's disease (PD) and healthy control (HC) sample and separately
-for the PD and HC groups. Each point in a boxplot represents one brain region.}
+\includegraphics[width=0.85\linewidth]{figures/Figure2.pdf}
+\caption{\textbf{Variability in local graph measures by threshold.}
+Numerical and population variability are shown for the pooled sample. Mean NPVR is shown for the pooled, Parkinson's disease (PD), and healthy control (HC) groups. Each boxplot summarizes brain regions.}
 \label{fig2}
 \end{figure}
 % Place figure captions after the first paragraph in which they are cited.
 \begin{figure}[!h]
 \centering
-\includegraphics[width=0.95\textwidth,height=0.62\textheight,keepaspectratio]{figures/Figure3.pdf}
-\caption{\textbf{Numerical-to-population variability ratio for global graph metrics.}
-Numerical variability (NV; $\sigma_{\text{num}}$), population variability
-(PV; $\sigma_{\text{pop}}$), and the mean numerical-to-population variability
-ratio (NPVR; $\bar{\npvr}$) across network thresholds. NPVR is shown for the
-pooled Parkinson's disease (PD) and healthy control (HC) sample and separately
-for the PD and HC groups.}
+\includegraphics[width=0.85\linewidth]{figures/Figure3.pdf}
+\caption{\textbf{Variability in global graph measures by threshold.}
+Numerical and population variability are shown for the pooled sample, and NPVR is shown for the pooled, PD, and HC groups.}
 \label{fig3}
 \end{figure}
 
@@ -219,9 +213,9 @@ For lower thresholds, \textit{degree centrality} and \textit{eigenvector central
 
 \begin{figure}[!h]
 \centering
-\includegraphics[width=0.95\textwidth,height=0.62\textheight,keepaspectratio]{figures/Figure4.pdf}
+\includegraphics[width=0.90\linewidth]{figures/Figure4.pdf}
 \caption{\textbf{Numerical-to-population variability ratio across brain regions.}
-Normalized regional numerical-to-population variability ratio (NPVR) maps for the pooled Parkinson's disease (PD) and healthy control (HC) sample at \textbf{(A)} threshold 0.1 and \textbf{(B)} threshold 0.4. Rows show betweenness centrality, clustering coefficient, eigenvector centrality, and degree centrality. Values are normalized independently within each metric and threshold, with darker red indicating a higher NPVR. SD denotes the regional standard deviation of the NPVR.}
+Maps for the pooled sample at thresholds \textbf{(A)} 0.1 and \textbf{(B)} 0.4. Values are normalized within each measure and threshold. Darker red indicates higher NPVR, and SD denotes the standard deviation across regions.}
 \label{fig4}
 \end{figure}
 
@@ -247,35 +241,18 @@ for each metric. Negative values indicate lower \npvratio{} in the
 
 \begin{figure}[!h]
 \centering
-\includegraphics[width=0.95\textwidth,height=0.62\textheight,keepaspectratio]{figures/Figure5.pdf}
-\caption{\textbf{Numerical-to-population variability ratio differences across pipelines for local graph
-metrics.}
-Region-averaged numerical-to-population variability ratio (NPVR)
-differences between the \textit{no-confound}
-and \textit{with-confound} pipelines, calculated as \textit{no-confound} minus
-\textit{with-confound}. Results are shown for the pooled Parkinson's disease
-(PD) and healthy control (HC) sample (black), PD group (red), and HC group
-(blue). All populations were evaluated using the same network
-thresholds: \(T=0.05, 0.10, 0.20, 0.30, 0.40,\) and \(0.50\). Markers were
-shifted slightly along the horizontal axis to prevent overlap and improve visualization; these offsets do not represent different threshold values. }
+\includegraphics[width=0.85\linewidth]{figures/Figure5.pdf}
+\caption{\textbf{Effect of confound regression on local graph measures.}
+Region-averaged NPVR differences (no confound regression minus with confound regression) for the pooled sample (black), PD (red), and HC (blue). Horizontal offsets separate markers at the same threshold.}
 \label{fig5}
 \end{figure}
 
 
 \begin{figure}[!h]
 \centering
-\includegraphics[width=0.95\textwidth,height=0.62\textheight,keepaspectratio]{figures/Figure6.pdf}
-\caption{\textbf{Numerical-to-population variability ratio differences across pipelines for global graph
-metrics.}
-Numerical-to-population variability ratio (NPVR) differences between the \textit{no-confound} and
-\textit{with-confound} pipelines, calculated as \textit{no-confound} minus
-\textit{with-confound}, for small-worldness and average shortest path length
-across network thresholds. Results are shown for the pooled Parkinson's disease
-(PD) and healthy control (HC) sample (black), PD group (red), and HC group
-(blue). All populations were evaluated using the same network thresholds:
-\(T=0.05, 0.10, 0.20, 0.30, 0.40,\) and \(0.50\). Markers were shifted
-slightly along the horizontal axis to prevent overlap and improve
-visualization; these offsets do not represent different threshold values.}
+\includegraphics[width=0.85\linewidth]{figures/Figure6.pdf}
+\caption{\textbf{Effect of confound regression on global graph measures.}
+NPVR differences (no confound regression minus with confound regression) for the pooled sample (black), PD (red), and HC (blue). Horizontal offsets separate markers at the same threshold.}
 \label{fig6}
 \end{figure}
 
@@ -327,22 +304,10 @@ flip occurs when numerical variability moves the \(p\)-value to or below
 
 \begin{figure}[!h]
 \centering
-\includegraphics[width=0.95\textwidth,height=0.62\textheight,keepaspectratio]{figures/Figure7.pdf}
+\includegraphics[width=0.90\linewidth]{figures/Figure7.pdf}
 \caption{\textbf{Probability of numerically induced significance flips.}
-Significance-flip probability as a function of the distance between the nominal
-\(p\)-value and the significance threshold, \(p_0-\alpha\), with
-\(\alpha=0.05\). Individual points represent configurations from the pooled
-Parkinson's disease and healthy control (PD+HC) analysis across graph metrics,
-network thresholds, sample sizes, representative test-statistic values, and
-statistical tests. The left panel(A) shows nominally significant results that may
-become non-significant, whereas the right panel (B) shows nominally
-non-significant results that may become significant. Lines represent mean
-flip probabilities calculated in bins of width 0.005 for the pooled PD+HC
-sample (black), Parkinson's disease (PD) group (red), and healthy control
-(HC) group (blue). Shaded regions represent the corresponding standard
-errors. The false-positive and false-negative labels describe instability of
-the nominal significance classification rather than classical error rates
-based on known ground truth.}
+Estimated flip probability against \(p_0-\alpha\), with \(\alpha=0.05\).
+Points represent pooled-sample configurations. Lines show bin means (width 0.005) for the pooled sample (black), PD (red), and HC (blue), with standard errors shaded. The panels show flips from nominally significant (A) or non-significant (B) results.}
 \label{fig7}
 \end{figure}
 
